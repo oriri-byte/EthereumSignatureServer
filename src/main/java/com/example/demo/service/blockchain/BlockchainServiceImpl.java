@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.web3j.crypto.Credentials;
 import org.web3j.crypto.Sign;
+import org.web3j.ens.EnsResolver;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.utils.Numeric;
@@ -38,8 +39,18 @@ public class BlockchainServiceImpl implements BlockchainService {
         try {
             // --- ENS名からアドレスを解決 ---
         	String addressName = request.getStr();
-        	String resolvedAddress = addressBookService.resolveAddress(addressName);
+//        	String resolvedAddress = addressBookService.resolveAddress(addressName);
 //        	String resolvedAddress="0x7Ea107d18E4865EcE17a482654e0339EFbe4b0CC";
+        	EnsResolver ensResolver = new EnsResolver(web3j);
+        	
+        	long startTime = System.currentTimeMillis(); // 計測開始時刻 (ミリ秒)
+
+            String resolvedAddress = ensResolver.resolve(addressName);
+            
+            long endTime = System.currentTimeMillis();   // 計測終了時刻 (ミリ秒)
+            long duration = endTime - startTime;         // かかった時間
+            System.out.println("ENS解決にかかった時間: " + duration + " ms");
+        	
             System.out.println("解決されたアドレス: " + resolvedAddress);
 
             // --- 署名対象のメッセージを作成 ---
@@ -51,12 +62,12 @@ public class BlockchainServiceImpl implements BlockchainService {
             
          // --- 生成した署名の検証(仮) ---
             String messageToSign = resolvedAddress + nonce + gasPrice + request.getChallenge();
-            System.out.println("SERVER SIGNING MESSAGE: [" + messageToSign + "]");
+//            System.out.println("SERVER SIGNING MESSAGE: [" + messageToSign + "]");
             String signature = generateSignature(messageToSign);
 //          boolean isVerified = verifySignature(signature, messageToSign);
 //          System.out.println("署名は有効ですか？ -> " + isVerified);
             
-            verifySignature(messageToSign, signature);
+//            verifySignature(messageToSign, signature);
             
             return new SignatureResponseDto(resolvedAddress, nonce, gasPrice, signature);
 
